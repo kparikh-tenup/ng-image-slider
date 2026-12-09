@@ -140,18 +140,27 @@ export class SliderCustomImageComponent implements OnChanges {
             }
         }
         else if(matchWistiaUrl){
-            this.sliderService.getoEmbedResponse("https://fast.wistia.com/oembed.json?url=",url).subscribe(res =>
-               { 
-                   if(this.showVideo){
-                    this.type = this.ANOTHER_VIDEO;
-                    this.wistiaUrl=url+`?resumable=false`
-                    this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.wistiaUrl);
-                }
-                else {
-                    this.type = this.IMAGE;
-                    this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res['thumbnail_url']);
-                    let thumnailObject = {index: this.imagePositionInSlider, image: this.videoUrl}
-                    this.getThumbnail.emit(thumnailObject);
+            const wistiaIdMatch = url.match(/(?:medias|embed)\/([^/?#]+)/);
+            const wistiaId = wistiaIdMatch ? wistiaIdMatch[1] : '';
+            const wistiaEmbedUrl = wistiaId ? `https://fast.wistia.com/embed/medias/${wistiaId}` : url;
+            this.sliderService.getoEmbedResponse("https://fast.wistia.com/oembed.json?url=",url).subscribe({
+                next: (res) => {
+                    if (this.showVideo) {
+                        this.type = this.ANOTHER_VIDEO;
+                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(wistiaEmbedUrl);
+                    }
+                    else {
+                        this.type = this.IMAGE;
+                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res['thumbnail_url']);
+                        let thumnailObject = {index: this.imagePositionInSlider, image: this.videoUrl}
+                        this.getThumbnail.emit(thumnailObject);
+                    }
+                },
+                error: () => {
+                    if (this.showVideo) {
+                        this.type = this.ANOTHER_VIDEO;
+                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(wistiaEmbedUrl);
+                    }
                 }
             })
         }

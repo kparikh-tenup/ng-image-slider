@@ -67,6 +67,10 @@ export class AppComponent {
         this.imageObject.push({
             video: 'https://www.youtube.com/watch?v=p4qJ6r7J8_A&list=PLZnxqowr6IKjAKo3wmBBgjUgfFejvqho_'
         })
+
+        this.imageObject.push({
+    video: 'https://zipline.wistia.com/medias/oq3werqwh4'
+})
       //  console.log(this.imageObject)
     }
 

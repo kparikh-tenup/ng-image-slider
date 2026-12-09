@@ -139,7 +139,7 @@ export class SliderCustomImageComponent implements OnChanges {
                 this.getThumbnail.emit(thumnailObject);
             }
         }
-        else if(url.indexOf(matchWistiaUrl) && url.indexOf('wistia') !== -1){
+        else if(matchWistiaUrl){
             this.sliderService.getoEmbedResponse("https://fast.wistia.com/oembed.json?url=",url).subscribe(res =>
                { 
                    if(this.showVideo){

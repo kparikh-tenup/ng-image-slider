@@ -165,7 +165,6 @@ private handleWistiaVideo(url: string): void {
         )
         .subscribe({
             next: (res) => {
-                console.log(res,'res')
                 if (!res) {
                     this.handleWistiaError();
                     return;

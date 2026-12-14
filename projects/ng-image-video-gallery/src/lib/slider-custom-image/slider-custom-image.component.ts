@@ -16,7 +16,8 @@ const youtubeRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|\?v=)([
     validFileExtensions = ['jpeg', 'jpg', 'gif', 'png'],
     validVideoExtensions = ['mp4'];
 const vimeoRegExp = /\/\/(?:www.)?vimeo.com\/([0-9a-z-_]+)/i;
-const wistiaRegExp=/https?:\/\/[^.]+\.(wistia\.com|wi\.st)\/(medias|embed)\/.*/
+const wistiaRegExp =
+    /^https?:\/\/(?:[^/]+\.)?(?:wistia\.com|wi\.st)\/(?:medias|m|s|embed)\/[^?#]+/i;
 @Component({
     selector: 'custom-img',
     templateUrl: './slider-custom-image.component.html'
@@ -140,29 +141,7 @@ export class SliderCustomImageComponent implements OnChanges {
             }
         }
         else if(matchWistiaUrl){
-            const wistiaIdMatch = url.match(/(?:medias|embed)\/([^/?#]+)/);
-            const wistiaId = wistiaIdMatch ? wistiaIdMatch[1] : '';
-            const wistiaEmbedUrl = wistiaId ? `https://fast.wistia.com/embed/medias/${wistiaId}` : url;
-            this.sliderService.getoEmbedResponse("https://fast.wistia.com/oembed.json?url=",url).subscribe({
-                next: (res) => {
-                    if (this.showVideo) {
-                        this.type = this.ANOTHER_VIDEO;
-                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(wistiaEmbedUrl);
-                    }
-                    else {
-                        this.type = this.IMAGE;
-                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res['thumbnail_url']);
-                        let thumnailObject = {index: this.imagePositionInSlider, image: this.videoUrl}
-                        this.getThumbnail.emit(thumnailObject);
-                    }
-                },
-                error: () => {
-                    if (this.showVideo) {
-                        this.type = this.ANOTHER_VIDEO;
-                        this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(wistiaEmbedUrl);
-                    }
-                }
-            })
+            this.handleWistiaVideo(url);
         }
         else if (this.fileExtension && validFileExtensions.indexOf(this.fileExtension.toLowerCase()) > -1) {
             this.type = this.IMAGE;
@@ -176,6 +155,77 @@ export class SliderCustomImageComponent implements OnChanges {
             }
         }
     }
+
+
+private handleWistiaVideo(url: string): void {
+    this.sliderService
+        .getoEmbedResponse(
+            'https://fast.wistia.com/oembed.json?url=',
+            url
+        )
+        .subscribe({
+            next: (res) => {
+                console.log(res,'res')
+                if (!res) {
+                    this.handleWistiaError();
+                    return;
+                }
+
+                if (this.showVideo) {
+                    const iframeMatch = res.html?.match(
+                        /<iframe[^>]+src=["']([^"']+)["']/i
+                    );
+
+                    if (!iframeMatch) {
+                        this.handleWistiaError();
+                        return;
+                    }
+
+                    this.type = this.ANOTHER_VIDEO;
+
+                    this.videoUrl =
+                        this.sanitizer.bypassSecurityTrustResourceUrl(
+                            iframeMatch[1]
+                        );
+                } else {
+                    if (!res.thumbnail_url) {
+                        this.handleWistiaError();
+                        return;
+                    }
+
+                    this.type = this.IMAGE;
+
+                    this.videoUrl =
+                        this.sanitizer.bypassSecurityTrustResourceUrl(
+                            res.thumbnail_url
+                        );
+
+                    const thumbnailObject = {
+                        index: this.imagePositionInSlider,
+                        image: this.videoUrl
+                    };
+
+                    this.getThumbnail.emit(thumbnailObject);
+                }
+            },
+            error: (error) => {
+                console.warn(
+                    'Wistia video is unavailable:',
+                    error
+                );
+
+                this.handleWistiaError();
+            }
+        });
+    }
+
+    private handleWistiaError(): void {
+        // Do not propagate the video error to the parent page.
+        this.videoUrl = null;
+        this.type = this.IMAGE;
+        this.imageLoading = false;
+    }
+
 
     videoClickHandler(event) {
         if (event && event.srcElement && !this.showVideoControls) {

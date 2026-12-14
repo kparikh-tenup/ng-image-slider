@@ -8,7 +8,11 @@ export class SliderService {
 
   constructor(private http: HttpClient) { }
 
-  getoEmbedResponse(url, videoUrl) {
-    return this.http.get(url + videoUrl);
+  getoEmbedResponse(endpoint: string, url: string) {
+    return this.http.get(endpoint.split('?')[0], {
+        params: {
+            url: url
+        }
+    });
   }
 }
